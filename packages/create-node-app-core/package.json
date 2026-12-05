@@ -51,7 +51,7 @@
     "typescript": "^7.0.2"
   },
   "dependencies": {
-    "cross-spawn": "^7.0.6",
+    "cross-spawn": "^7.1.2",
     "debug": "^4.4.3",
     "envinfo": "^7.21.0",
     "fs-extra": "^11.4.1",
