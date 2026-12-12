@@ -14,61 +14,65 @@ const safeRm = (d: string) => {
   }
 };
 
-test("loadFiles preserves file permissions on copied files", { skip: process.platform === "win32" }, async () => {
-  const tmpDir = mkdtempSync(path.join(tmpdir(), "cna-loaders-perm-"));
-  const destDir = path.join(tmpDir, "output");
-  mkdirSync(destDir, { recursive: true });
-  const templateDir = path.join(tmpDir, "template");
-  mkdirSync(templateDir, { recursive: true });
+test(
+  "loadFiles preserves file permissions on copied files",
+  { skip: process.platform === "win32" },
+  async () => {
+    const tmpDir = mkdtempSync(path.join(tmpdir(), "cna-loaders-perm-"));
+    const destDir = path.join(tmpDir, "output");
+    mkdirSync(destDir, { recursive: true });
+    const templateDir = path.join(tmpDir, "template");
+    mkdirSync(templateDir, { recursive: true });
 
-  // Create a file with executable bit
-  writeFileSync(
-    path.join(templateDir, "script.sh"),
-    "#!/bin/sh\necho hello\n",
-    { mode: 0o755 },
-  );
-  // Create a non-executable file
-  writeFileSync(path.join(templateDir, "readme.md"), "# Readme\n", {
-    mode: 0o644,
-  });
-
-  const loadersModule = await import("../loaders.js");
-  const { loadFiles } = loadersModule as {
-    loadFiles: (opts: Record<string, unknown>) => Promise<void>;
-  };
-
-  const fileUrl = pathToFileURL(templateDir).toString();
-  await loadFiles({
-    root: destDir,
-    templatesOrExtensions: [{ url: fileUrl }],
-    appName: "test-app",
-    originalDirectory: tmpDir,
-    verbose: false,
-    runCommand: "npm run",
-    installCommand: "npm install",
-  });
-
-  const destScript = path.join(destDir, "script.sh");
-  const destReadme = path.join(destDir, "readme.md");
-
-  if (fs.existsSync(destScript)) {
-    const destMode = fs.statSync(destScript).mode;
-    assert.ok(
-      !!(destMode & 0o111),
-      "executable bit should be preserved on script.sh",
+    // Create a file with executable bit
+    writeFileSync(
+      path.join(templateDir, "script.sh"),
+      "#!/bin/sh\necho hello\n",
+      { mode: 0o755 },
     );
-  }
+    // Create a non-executable file
+    writeFileSync(path.join(templateDir, "readme.md"), "# Readme\n", {
+      mode: 0o644,
+    });
 
-  if (fs.existsSync(destReadme)) {
-    const destMode = fs.statSync(destReadme).mode;
-    assert.ok(
-      !(destMode & 0o111),
-      "non-executable file should not have executable bit",
-    );
-  }
+    const loadersModule = await import("../loaders.js");
+    const { loadFiles } = loadersModule as {
+      loadFiles: (opts: Record<string, unknown>) => Promise<void>;
+    };
 
-  safeRm(tmpDir);
-});
+    const fileUrl = pathToFileURL(templateDir).toString();
+    await loadFiles({
+      root: destDir,
+      templatesOrExtensions: [{ url: fileUrl }],
+      appName: "test-app",
+      originalDirectory: tmpDir,
+      verbose: false,
+      runCommand: "npm run",
+      installCommand: "npm install",
+    });
+
+    const destScript = path.join(destDir, "script.sh");
+    const destReadme = path.join(destDir, "readme.md");
+
+    if (fs.existsSync(destScript)) {
+      const destMode = fs.statSync(destScript).mode;
+      assert.ok(
+        !!(destMode & 0o111),
+        "executable bit should be preserved on script.sh",
+      );
+    }
+
+    if (fs.existsSync(destReadme)) {
+      const destMode = fs.statSync(destReadme).mode;
+      assert.ok(
+        !(destMode & 0o111),
+        "non-executable file should not have executable bit",
+      );
+    }
+
+    safeRm(tmpDir);
+  },
+);
 
 type LoadFilesFn = (opts: Record<string, unknown>) => Promise<void>;
 
@@ -96,9 +100,7 @@ const scaffold = async (
   try {
     await loadFiles({
       root: destDir,
-      templatesOrExtensions: [
-        { url: pathToFileURL(templateDir).toString() },
-      ],
+      templatesOrExtensions: [{ url: pathToFileURL(templateDir).toString() }],
       appName: "demo-app",
       originalDirectory: destDir,
       verbose: false,
@@ -118,7 +120,10 @@ test("copyLoader copies plain files as-is", async () => {
   const tpl = makeFixture({ "notes.txt": "just text\n" });
   const out = await scaffold(tpl);
   try {
-    assert.equal(fs.readFileSync(path.join(out, "notes.txt"), "utf8"), "just text\n");
+    assert.equal(
+      fs.readFileSync(path.join(out, "notes.txt"), "utf8"),
+      "just text\n",
+    );
   } finally {
     safeRm(tpl);
     safeRm(out);
@@ -139,7 +144,9 @@ test("copyLoader copies empty files", async () => {
 });
 
 test("copyLoader copies binary files byte-identical", async () => {
-  const bytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x00, 0xff, 0xfe, 0x00, 0x01]);
+  const bytes = Buffer.from([
+    0x89, 0x50, 0x4e, 0x47, 0x00, 0xff, 0xfe, 0x00, 0x01,
+  ]);
   const tpl = makeFixture({ "logo.png": bytes });
   const out = await scaffold(tpl);
   try {
@@ -152,7 +159,8 @@ test("copyLoader copies binary files byte-identical", async () => {
 
 test("copyTemplate interpolates projectName, srcDir and custom options", async () => {
   const tpl = makeFixture({
-    "greet.txt.template": "app=<%= projectName %> dir=<%= srcDir %> opt=<%= team %>",
+    "greet.txt.template":
+      "app=<%= projectName %> dir=<%= srcDir %> opt=<%= team %>",
   });
   const out = await scaffold(tpl, { team: "core" });
   try {
@@ -247,7 +255,10 @@ test("appendLoader creates the destination file when missing", async () => {
   const tpl = makeFixture({ "fresh.txt.append": "created\n" });
   const out = await scaffold(tpl);
   try {
-    assert.equal(fs.readFileSync(path.join(out, "fresh.txt"), "utf8"), "created\n");
+    assert.equal(
+      fs.readFileSync(path.join(out, "fresh.txt"), "utf8"),
+      "created\n",
+    );
   } finally {
     safeRm(tpl);
     safeRm(out);
@@ -255,7 +266,9 @@ test("appendLoader creates the destination file when missing", async () => {
 });
 
 test("appendTemplate renders variables then appends", async () => {
-  const tpl = makeFixture({ "log.txt.append.template": "[<%= projectName %>]\n" });
+  const tpl = makeFixture({
+    "log.txt.append.template": "[<%= projectName %>]\n",
+  });
   const loadFiles = await loadFilesFrom();
   const destDir = mkdtempSync(path.join(tmpdir(), "cna-loaders-out-"));
   const url = pathToFileURL(tpl).toString();
@@ -319,15 +332,24 @@ test("package-manager suffix files are filtered per manager", async () => {
   });
   const npmOut = await scaffold(tpl);
   try {
-    assert.equal(fs.readFileSync(path.join(npmOut, "tool"), "utf8"), "npm tool\n");
+    assert.equal(
+      fs.readFileSync(path.join(npmOut, "tool"), "utf8"),
+      "npm tool\n",
+    );
     assert.ok(!fs.existsSync(path.join(npmOut, "tool.if-yarn")));
-    assert.equal(fs.readFileSync(path.join(npmOut, "plain.txt"), "utf8"), "plain\n");
+    assert.equal(
+      fs.readFileSync(path.join(npmOut, "plain.txt"), "utf8"),
+      "plain\n",
+    );
   } finally {
     safeRm(npmOut);
   }
   const yarnOut = await scaffold(tpl, { useYarn: true });
   try {
-    assert.equal(fs.readFileSync(path.join(yarnOut, "tool"), "utf8"), "yarn tool\n");
+    assert.equal(
+      fs.readFileSync(path.join(yarnOut, "tool"), "utf8"),
+      "yarn tool\n",
+    );
     assert.ok(!fs.existsSync(path.join(yarnOut, "tool.if-npm")));
   } finally {
     safeRm(tpl);
@@ -380,23 +402,77 @@ test("verbose mode logs discovery without changing output", async () => {
 
 test("pnpm and bun suffix filtering", async () => {
   const tpl = makeFixture({
+    "tool.if-npm": "npm tool\n",
     "tool.if-pnpm": "pnpm tool\n",
     "tool.if-bun": "bun tool\n",
+    "cfg.if-npm.json": '{"pm":"npm"}\n',
+    "cfg.if-bun.json": '{"pm":"bun"}\n',
   });
   const pnpmOut = await scaffold(tpl, { usePnpm: true });
   try {
-    assert.equal(fs.readFileSync(path.join(pnpmOut, "tool"), "utf8"), "pnpm tool\n");
+    assert.equal(
+      fs.readFileSync(path.join(pnpmOut, "tool"), "utf8"),
+      "pnpm tool\n",
+    );
+    assert.ok(!fs.existsSync(path.join(pnpmOut, "tool.if-npm")));
     assert.ok(!fs.existsSync(path.join(pnpmOut, "tool.if-bun")));
+    assert.ok(!fs.existsSync(path.join(pnpmOut, "cfg.json")));
   } finally {
     safeRm(pnpmOut);
   }
   const bunOut = await scaffold(tpl, { useBun: true });
   try {
-    assert.equal(fs.readFileSync(path.join(bunOut, "tool"), "utf8"), "bun tool\n");
+    assert.equal(
+      fs.readFileSync(path.join(bunOut, "tool"), "utf8"),
+      "bun tool\n",
+    );
+    assert.equal(
+      fs.readFileSync(path.join(bunOut, "cfg.json"), "utf8"),
+      '{"pm":"bun"}\n',
+    );
+    assert.ok(!fs.existsSync(path.join(bunOut, "tool.if-npm")));
     assert.ok(!fs.existsSync(path.join(bunOut, "tool.if-pnpm")));
+    assert.ok(!fs.existsSync(path.join(bunOut, "cfg.if-npm.json")));
   } finally {
     safeRm(tpl);
     safeRm(bunOut);
+  }
+});
+
+test("renders v.mod.template, vulpi.config.json.template, and [src]/ templates cleanly", async () => {
+  const tpl = makeFixture({
+    "v.mod.template":
+      "Module {\n\tname: '<%= projectName.toLowerCase().replace(/[^a-z0-9_]/g, \"_\") %>'\n\tversion: '0.1.0'\n}\n",
+    "vulpi.config.json.template":
+      '{\n  "name": "<%= projectName %>",\n  "title": "<%= appTitle %>",\n  "distDir": "<%= srcDir %>/dist"\n}\n',
+    "[src]/App.tsx.template": 'export const appName = "<%= projectName %>";\n',
+  });
+  const out = await scaffold(tpl, {
+    appName: "My-Vulpi-App",
+    appTitle: "My Vulpi App",
+    srcDir: "frontend",
+  });
+  try {
+    assert.equal(
+      fs.readFileSync(path.join(out, "v.mod"), "utf8"),
+      "Module {\n\tname: 'my_vulpi_app'\n\tversion: '0.1.0'\n}\n",
+    );
+    assert.deepEqual(
+      JSON.parse(fs.readFileSync(path.join(out, "vulpi.config.json"), "utf8")),
+      {
+        name: "My-Vulpi-App",
+        title: "My Vulpi App",
+        distDir: "frontend/dist",
+      },
+    );
+    assert.equal(
+      fs.readFileSync(path.join(out, "frontend", "App.tsx"), "utf8"),
+      'export const appName = "My-Vulpi-App";\n',
+    );
+    assert.ok(!fs.existsSync(path.join(out, "[src]")));
+  } finally {
+    safeRm(tpl);
+    safeRm(out);
   }
 });
 
