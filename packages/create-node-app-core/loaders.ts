@@ -173,7 +173,7 @@ const copyLoader: FileLoader =
     const operations = [];
     try {
       const newPath = path
-        .replace(/.if-(npm|yarn|pnpm|bun)$/, "")
+        .replace(/\.if-(npm|yarn|pnpm|bun)(?=\.|$)/, "")
         .replace(SRC_PATH_PATTERN, getSrcDirPattern(srcDir));
 
       operations.push({
@@ -203,7 +203,7 @@ const appendLoader: FileLoader =
     try {
       const newPath = path
         .replace(/.append$/, "")
-        .replace(/.if-(npm|yarn|pnpm|bun)$/, "")
+        .replace(/\.if-(npm|yarn|pnpm|bun)(?=\.|$)/, "")
         .replace(SRC_PATH_PATTERN, getSrcDirPattern(srcDir));
 
       operations.push({
@@ -250,7 +250,7 @@ const templateLoader: FileLoader =
       const newPath = path
         .replace(/.template$/, "")
         .replace(/.append$/, "")
-        .replace(/.if-(npm|yarn|pnpm|bun)$/, "")
+        .replace(/\.if-(npm|yarn|pnpm|bun)(?=\.|$)/, "")
         .replace(SRC_PATH_PATTERN, getSrcDirPattern(srcDir));
 
       operations.push({
@@ -454,7 +454,7 @@ export const loadFiles = async ({
           : useYarn
             ? [/\.if-npm(\.|$)/, /\.if-pnpm(\.|$)/, /\.if-bun(\.|$)/]
             : useBun
-              ? [/\.if-yarn(\.|$)/, /\.if-pnpm(\.|$)/]
+              ? [/\.if-npm(\.|$)/, /\.if-yarn(\.|$)/, /\.if-pnpm(\.|$)/]
               : [/\.if-yarn(\.|$)/, /\.if-pnpm(\.|$)/, /\.if-bun(\.|$)/];
         const shouldSkip = (p: string) =>
           [...skipGlobs, ...skipManager].some((rgx) =>
