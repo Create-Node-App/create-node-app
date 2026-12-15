@@ -1,5 +1,11 @@
 # @create-node-app/core
 
+## 0.10.5
+
+### Patch Changes
+
+- ca3f1ee: Filter `.if-npm` files when `useBun` is enabled (#411) and bump `cross-spawn` to `7.1.2` to remediate GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, and GHSA-w3gc-668g-rf8f (#410).
+
 ## 0.10.4
 
 ### Patch Changes
